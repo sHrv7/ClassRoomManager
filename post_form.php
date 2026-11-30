@@ -57,6 +57,18 @@
             </div>
 
             <div class="form-group">
+                <label for="summary">Kratki opis obavijesti</label>
+                <textarea
+                    name="summary"
+                    id="summary"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="Ukratko opišite sadržaj obavijesti..."
+                ><?= e($formSummary ?? '') ?></textarea>
+                <small class="muted">Maksimalno 500 znakova.</small>
+            </div>
+
+            <div class="form-group">
                 <label id="message-label" for="message-editor">Tekst obavijesti</label>
                 <textarea name="message" id="message" rows="7" required><?= e($formMessage) ?></textarea>
                 <div id="message-editor" class="rich-text-editor" aria-labelledby="message-label"></div>

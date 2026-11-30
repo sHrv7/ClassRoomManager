@@ -3,10 +3,9 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
-require_login();
-
 $user = current_user();
 $userId = $user['id'] ?? $user['ID'] ?? null;
+$isLoggedIn = !empty($userId);
 $isProfessor = ($user['Role'] ?? '') === 'Professor';
 $isAdmin = ($user['Role'] ?? '') === 'Admin';
 $notice = (string) ($_SESSION['notification_notice'] ?? '');
@@ -15,10 +14,6 @@ unset($_SESSION['notification_notice']);
 unset($_SESSION['notification_notice_type']);
 
 session_write_close();
-
-if (!$userId) {
-    exit('User ID not found.');
-}
 
 // Get notifications for subjects the logged-in student is enrolled in
 
@@ -75,27 +70,29 @@ try {
         $categories[(int)$category['id']] = $category['name'];
     }
 
-    // Get subjects for the current user
-    if ($isAdmin) {
-        $subjectStmt = db()->query(
-            'SELECT id, name FROM subjects ORDER BY name ASC'
-        );
-    } else {
-        $subjectStmt = db()->prepare(
-            'SELECT DISTINCT s.id, s.name
-             FROM subjects s
-             JOIN user_subjects us ON us.subject_id = s.id
-             WHERE us.user_id = :user_id
-             ORDER BY s.name ASC'
-        );
-
-        $subjectStmt->execute(['user_id' => $userId]);
-    }
-
+    // Get subjects only for logged-in users.
     $subjects = [];
 
-    foreach ($subjectStmt->fetchAll(PDO::FETCH_ASSOC) as $subject) {
-        $subjects[(int)$subject['id']] = $subject['name'];
+    if ($isLoggedIn) {
+        if ($isAdmin) {
+            $subjectStmt = db()->query(
+                'SELECT id, name FROM subjects ORDER BY name ASC'
+            );
+        } else {
+            $subjectStmt = db()->prepare(
+                'SELECT DISTINCT s.id, s.name
+                FROM subjects s
+                JOIN user_subjects us ON us.subject_id = s.id
+                WHERE us.user_id = :user_id
+                ORDER BY s.name ASC'
+            );
+
+            $subjectStmt->execute(['user_id' => $userId]);
+        }
+
+        foreach ($subjectStmt->fetchAll(PDO::FETCH_ASSOC) as $subject) {
+            $subjects[(int)$subject['id']] = $subject['name'];
+        }
     }
 
     // Detect general news category
@@ -172,10 +169,6 @@ require __DIR__ . '/header.php';
         <div>
             <p class="eyebrow">CLASSROOM MANAGER</p>
             <h1>Obavijesti</h1>
-            <p class="muted">
-                Ovdje možete pregledati obavijesti profesora
-                iz predmeta koje pohađate.
-            </p>
         </div>
 
         <div class="notifications-actions">
@@ -184,7 +177,7 @@ require __DIR__ . '/header.php';
                 <?= $totalNotifications ?> obavijesti
             </div>
 
-            <?php if ($isProfessor): ?>
+            <?php if ($isProfessor || $isAdmin): ?>
                 <a href="create_post.php" class="button button-primary">
                     + Nova objava
                 </a>
@@ -216,22 +209,24 @@ require __DIR__ . '/header.php';
             <?php endforeach; ?>
         </select>
 
-        <select
-            name="subject"
-            onchange="this.form.submit()"
-            <?= $isGeneralNewsCategory ? 'disabled' : '' ?>
-        >
-            <option value="0">Svi predmeti</option>
+        <?php if ($isLoggedIn): ?>
+            <select
+                name="subject"
+                onchange="this.form.submit()"
+                <?= $isGeneralNewsCategory ? 'disabled' : '' ?>
+            >
+                <option value="0">Svi predmeti</option>
 
-            <?php foreach ($subjects as $id => $name): ?>
-                <option
-                    value="<?= (int)$id ?>"
-                    <?= $selectedSubject === (int)$id ? 'selected' : '' ?>
-                >
-                    <?= e($name) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
+                <?php foreach ($subjects as $id => $name): ?>
+                    <option
+                        value="<?= (int)$id ?>"
+                        <?= $selectedSubject === (int)$id ? 'selected' : '' ?>
+                    >
+                        <?= e($name) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        <?php endif; ?>
 
         <button type="submit" class="button button-primary">
             Pretraži
@@ -249,10 +244,6 @@ require __DIR__ . '/header.php';
 
             <div class="notification-empty">
                 <h2>Trenutno nema obavijesti</h2>
-                <p class="muted">
-                    Kada profesor objavi obavijest iz predmeta
-                    koje pohađate, ona će se pojaviti ovdje.
-                </p>
             </div>
 
         <?php else: ?>
@@ -281,9 +272,14 @@ require __DIR__ . '/header.php';
                                 ·
                                 <?= date(
                                     'd.m.Y. H:i',
-                                    strtotime($notification['created_at'])
+                                    strtotime($notification['updated_at'] ?? $notification['created_at'])
                                 ) ?>
                             </p>
+                            <?php if (!empty($notification['summary'])): ?>
+                                <p class="notification-summary">
+                                    <?= e($notification['summary']) ?>
+                                </p>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </a>

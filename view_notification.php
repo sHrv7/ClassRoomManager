@@ -3,16 +3,9 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
-require_login();
-
 $user = current_user();
 $userId = $user['id'] ?? $user['ID'] ?? null;
 $isAdmin = ($user['Role'] ?? '') === 'Admin';
-
-if (!$userId) {
-    exit('User ID not found.');
-}
-
 
 $notificationId = (int)($_GET['id'] ?? 0);
 
@@ -107,7 +100,7 @@ require __DIR__ . '/header.php';
                     <?php endif; ?>
 
                     <span class="notification-detail-date">
-                        <?= date('d.m.Y. H:i', strtotime($notification['created_at'])) ?>
+                        <?= date('d.m.Y. H:i', strtotime($notification['updated_at'])) ?>
                     </span>
                 </div>
 

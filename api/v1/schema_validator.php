@@ -3,78 +3,147 @@
 
 function validate_notification_schema(array $data): array
 {
+    $schemaPath = __DIR__ . '/schemas/notification.schema.json';
+
+    if (!is_file($schemaPath)) {
+        throw new RuntimeException('JSON Schema file not found.');
+    }
+
+    $schemaContent = file_get_contents($schemaPath);
+
+    if ($schemaContent === false) {
+        throw new RuntimeException('Could not read JSON Schema file.');
+    }
+
+    $schema = json_decode($schemaContent, true);
+
+    if (!is_array($schema)) {
+        throw new RuntimeException('Invalid JSON Schema file.');
+    }
+
+    return validate_schema_rules($data, $schema);
+}
+
+
+function validate_schema_rules($data, array $schema, string $path = 'data'): array
+{
     $errors = [];
 
-    $allowedFields = [
-        'title',
-        'message',
-        'category_id',
-        'subject_id',
-        'image',
-        'is_draft'
-    ];
+    // Type validation
+    if (isset($schema['type'])) {
+        $types = (array) $schema['type'];
+        $valid = false;
 
-    $isDraft = ($data['is_draft'] ?? false) === true;
+        foreach ($types as $type) {
+            $valid = match ($type) {
+                'object' => is_array($data),
+                'string' => is_string($data),
+                'integer' => is_int($data),
+                'boolean' => is_bool($data),
+                'null' => $data === null,
+                default => false
+            };
 
-    foreach ($data as $field => $value) {
-        if (!in_array($field, $allowedFields, true)) {
-            $errors[] = "Unknown property: $field";
+            if ($valid) {
+                break;
+            }
+        }
+
+        if (!$valid) {
+            return ["$path has an invalid type."];
         }
     }
 
-    // Required fields
-    foreach (['title', 'message', 'category_id'] as $field) {
-        if (!array_key_exists($field, $data)) {
-            $errors[] = "Missing required property: $field";
+    // Required properties
+    if (isset($schema['required']) && is_array($data)) {
+        foreach ($schema['required'] as $required) {
+            if (!array_key_exists($required, $data)) {
+                $errors[] = "$path.$required is required.";
+            }
         }
     }
 
+    // Additional properties
+    if (($schema['additionalProperties'] ?? true) === false
+        && isset($schema['properties'])
+        && is_array($data)) {
 
-    // Title
-    if (isset($data['title'])) {
-        if (!is_string($data['title'])) {
-            $errors[] = 'Title must be a string.';
-        } elseif (
-            (!$isDraft && trim($data['title']) === '')
-            || mb_strlen($data['title']) > 255
-        ) {
-            $errors[] = 'Title must contain between 1 and 255 characters.';
+        foreach ($data as $key => $value) {
+            if (!array_key_exists($key, $schema['properties'])) {
+                $errors[] = "$path.$key is not allowed.";
+            }
         }
     }
 
-    // Message
-    if (isset($data['message'])) {
-        if (!is_string($data['message'])) {
-            $errors[] = 'Message must be a string.';
-        } elseif (!$isDraft && trim($data['message']) === '') {
-            $errors[] = 'Message cannot be empty when publishing.';
+    // Property validation
+    if (isset($schema['properties']) && is_array($data)) {
+        foreach ($schema['properties'] as $property => $rules) {
+            if (!array_key_exists($property, $data)) {
+                continue;
+            }
+
+            $value = $data[$property];
+
+            $errors = array_merge(
+                $errors,
+                validate_schema_rules(
+                    $value,
+                    $rules,
+                    "$path.$property"
+                )
+            );
         }
     }
 
-    // Category ID
-    if (isset($data['category_id'])) {
-        if (!is_int($data['category_id']) || $data['category_id'] < 1) {
-            $errors[] = 'Category ID must be a positive integer.';
+    // String length
+    if (is_string($data)) {
+        $length = function_exists('mb_strlen')
+            ? mb_strlen($data, 'UTF-8')
+            : strlen($data);
+
+        if (isset($schema['minLength']) && $length < $schema['minLength']) {
+            $errors[] = "$path is too short.";
+        }
+
+        if (isset($schema['maxLength']) && $length > $schema['maxLength']) {
+            $errors[] = "$path is too long.";
         }
     }
 
-    // Subject ID
-    if (array_key_exists('subject_id', $data) && $data['subject_id'] !== null) {
-        if (!is_int($data['subject_id']) || $data['subject_id'] < 1) {
-            $errors[] = 'Subject ID must be a positive integer or null.';
+    // Numeric minimum
+    if (is_int($data) || is_float($data)) {
+        if (isset($schema['minimum']) && $data < $schema['minimum']) {
+            $errors[] = "$path is below the minimum value.";
         }
     }
 
-    // Image
-    if (array_key_exists('image', $data) && $data['image'] !== null) {
-        if (!is_string($data['image']) || strlen($data['image']) < 1 || strlen($data['image']) > 255) {
-            $errors[] = 'Image must be a string between 1 and 255 characters, or null.';
+    // Constant value
+    if (array_key_exists('const', $schema) && $data !== $schema['const']) {
+        $errors[] = "$path has an invalid value.";
+    }
+
+    // allOf conditions
+    if (isset($schema['allOf'])) {
+        foreach ($schema['allOf'] as $rule) {
+            $errors = array_merge(
+                $errors,
+                validate_schema_rules($data, $rule, $path)
+            );
         }
     }
 
-    // Draft status
-    if (array_key_exists('is_draft', $data) && !is_bool($data['is_draft'])) {
-        $errors[] = 'is_draft must be a boolean.';
+    // Conditional if / then / else
+    if (isset($schema['if'])) {
+        $conditionErrors = validate_schema_rules($data, $schema['if'], $path);
+
+        $branch = empty($conditionErrors)
+            ? ($schema['then'] ?? [])
+            : ($schema['else'] ?? []);
+
+        $errors = array_merge(
+            $errors,
+            validate_schema_rules($data, $branch, $path)
+        );
     }
 
     return $errors;

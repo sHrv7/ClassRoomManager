@@ -481,6 +481,12 @@
     color: var(--muted);
 }
 
+.notification-summary {
+    margin-top: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
 @media (max-width: 600px) {
     .notification-search {
         width: 100%;

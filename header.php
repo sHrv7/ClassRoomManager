@@ -18,15 +18,18 @@ $pageTitle = $pageTitle ?? APP_NAME;
         <link rel="stylesheet" href="assets/reservations.css">
     <?php endif; ?>
     <?php if (in_array($pageTitle ?? '', ['Obavijesti', 'Obavijest'], true)): ?>
-    <link rel="stylesheet" href="assets/notifications.css">
-<?php endif; ?>
+        <link rel="stylesheet" href="assets/notifications.css">
+    <?php endif; ?>
     <?php if (($pageTitle ?? '') === 'Nova objava'): ?>
         <link rel="stylesheet" href="assets/create_post.css?v=1">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css">
     <?php endif; ?>
     <?php if (($pageTitle ?? '') === 'Uredi obavijest'): ?>
-        <link rel="stylesheet" href="assets/create_post.css?v=1">
+        <link rel="stylesheet" href="assets/create_post.css">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css">
+    <?php endif; ?>
+    <?php if (($pageTitle ?? '') === 'O aplikaciji'): ?>
+        <link rel="stylesheet" href="assets/about.css">
     <?php endif; ?>
 </head>
 <body>
@@ -34,9 +37,9 @@ $pageTitle = $pageTitle ?? APP_NAME;
     <a class="brand" href="index.php"><span class="brand-mark" aria-hidden="true">CM</span> Classroom Manager</a>
     <nav aria-label="Glavna navigacija">
         <a href="index.php">Početna</a>
+        <a href="notifications.php">Obavjesti</a>
         <?php if ($user): ?>
             <a href="timetable.php">Raspored</a>
-            <a href="notifications.php">Obavjesti</a>
             <?php if ($user['Role'] === 'Professor'): ?>
                 <a href="reservations.php">Moje rezervacije</a>
             <?php endif; ?>
@@ -51,6 +54,7 @@ $pageTitle = $pageTitle ?? APP_NAME;
             <a href="login.php">Prijava</a>
             <a class="nav-register" href="register.php">Registracija</a>
         <?php endif; ?>
+        <a href="about.php">O aplikaciji</a>
     </nav>
 </header>
 <main class="page-shell">

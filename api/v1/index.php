@@ -17,6 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
+
+
 function api_response(int $status, array $data = []): void
 {
     http_response_code($status);
@@ -52,22 +54,44 @@ if (!in_array($method, $allowedMethods, true)) {
     api_error(405, 'METHOD_NOT_ALLOWED', 'HTTP method not allowed.');
 }
 
-// Require authentication.
+// CSRF protection for requests that modify data.
+if (in_array($method, ['POST', 'PATCH', 'DELETE'], true)) {
+    $providedToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $sessionToken = csrf_token();
+
+    if (
+        $providedToken === ''
+        || !hash_equals($sessionToken, $providedToken)
+    ) {
+        api_error(
+            403,
+            'CSRF_INVALID',
+            'Invalid or missing CSRF token.'
+        );
+    }
+}
+
+// Authentication
 $user = current_user();
 
-if (!$user) {
-    api_error(401, 'UNAUTHORIZED', 'Authentication is required.');
-}
+$userId = (int) ($user['id'] ?? 0);
 
-$userId = (int) ($user['id'] ?? $user['ID'] ?? 0);
 $role = $user['Role'] ?? '';
+$isLoggedIn = $userId > 0;
 
-if ($userId <= 0) {
-    api_error(401, 'UNAUTHORIZED', 'Invalid user session.');
+if ($isLoggedIn && !in_array($role, ['Admin', 'Professor', 'Student'], true)) {
+    api_error(403, 'FORBIDDEN', 'Your role cannot access this API.');
 }
 
-if (!in_array($role, ['Admin', 'Professor', 'Student'], true)) {
-    api_error(403, 'FORBIDDEN', 'Your role cannot access this API.');
+// All write operations require authentication.
+if (in_array($method, ['POST', 'PATCH', 'DELETE'], true)) {
+    if (!$isLoggedIn) {
+        api_error(401, 'UNAUTHORIZED', 'Authentication is required.');
+    }
+
+    if ($userId <= 0) {
+        api_error(401, 'UNAUTHORIZED', 'Invalid user session.');
+    }
 }
 
 $pdo = db();
@@ -151,16 +175,52 @@ if ($resource === 'notifications') {
         }
 
         // Read JSON body.
-        $input = json_decode(file_get_contents('php://input'), true);
+        $rawBody = file_get_contents('php://input');
+        $decodedBody = json_decode($rawBody);
+
+        if (json_last_error() !== JSON_ERROR_NONE || !is_object($decodedBody)) {
+            api_error(400, 'INVALID_JSON', 'Request body must be a valid JSON object.');
+        }
+
+        $input = json_decode($rawBody, true);
 
         if (!is_array($input) || empty($input)) {
             api_error(400, 'INVALID_JSON',
                 'A non-empty JSON object is required.');
         }
 
+        // Validate the updated notification against the JSON Schema.
+        $schemaData = [
+            'title' => array_key_exists('title', $input) ? $input['title'] : $notification['title'],
+            'summary' => array_key_exists('summary', $input) ? $input['summary'] : ($notification['summary'] ?? ''),
+            'message' => array_key_exists('message', $input) ? $input['message'] : $notification['message'],
+            'category_id' => array_key_exists('category_id', $input) ? $input['category_id'] : (int) $notification['category_id'],
+            'subject_id' => array_key_exists('subject_id', $input)
+                ? $input['subject_id']
+                : ($notification['subject_id'] === null ? null : (int) $notification['subject_id']),
+            'image' => array_key_exists('image', $input) ? $input['image'] : $notification['image'],
+            'is_draft' => array_key_exists('is_draft', $input)
+                ? $input['is_draft']
+                : ((int) $notification['is_draft'] === 1)
+        ];
+
+        $schemaErrors = validate_notification_schema($schemaData);
+
+        if (!empty($schemaErrors)) {
+            api_response(400, [
+                'success' => false,
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'Request data does not match the notification schema.',
+                    'details' => $schemaErrors
+                ]
+            ]);
+        }
+
         // Only these fields can be updated.
         $allowedFields = [
             'title',
+            'summary',
             'message',
             'subject_id',
             'category_id',
@@ -178,6 +238,7 @@ if ($resource === 'notifications') {
         // Start with existing values.
         $updated = [
             'title' => $notification['title'],
+            'summary' => $notification['summary'] ?? '',
             'message' => $notification['message'],
             'subject_id' => $notification['subject_id'] === null
                 ? null : (int) $notification['subject_id'],
@@ -186,28 +247,15 @@ if ($resource === 'notifications') {
             'is_draft' => (int) $notification['is_draft']
         ];
 
-        // Validate title. Empty titles are allowed only while the result is a draft.
         if (array_key_exists('title', $input)) {
-            if (!is_string($input['title'])) {
-                api_error(400, 'INVALID_TITLE', 'Title must be a string.');
-            }
-
-            $title = trim($input['title']);
-
-            if (mb_strlen($title) > 255) {
-                api_error(400, 'INVALID_TITLE',
-                    'Title must not exceed 255 characters.');
-            }
-
-            $updated['title'] = $title;
+            $updated['title'] = trim($input['title']);
         }
 
-        // Validate message. Empty messages are allowed only while the result is a draft.
-        if (array_key_exists('message', $input)) {
-            if (!is_string($input['message'])) {
-                api_error(400, 'INVALID_MESSAGE', 'Message must be a string.');
-            }
+        if (array_key_exists('summary', $input)) {
+            $updated['summary'] = trim($input['summary']);
+        }
 
+        if (array_key_exists('message', $input)) {
             $updated['message'] = trim($input['message']);
         }
 
@@ -285,17 +333,10 @@ if ($resource === 'notifications') {
             $updated['subject_id'] = $subjectId;
         }
 
-        // Validate image.
         if (array_key_exists('image', $input)) {
-            $image = $input['image'];
-
-            if ($image !== null &&
-                (!is_string($image) || trim($image) === '' || mb_strlen($image) > 255)) {
-                api_error(400, 'INVALID_IMAGE',
-                    'Image must be a non-empty string of maximum 255 characters or null.');
-            }
-
-            $updated['image'] = $image === null ? null : trim($image);
+            $updated['image'] = isset($input['image'])
+                ? trim($input['image'])
+                : null;
         }
 
         // Validate draft status.
@@ -308,18 +349,11 @@ if ($resource === 'notifications') {
             $updated['is_draft'] = $input['is_draft'] ? 1 : 0;
         }
 
-        // The final notification must have a title and message if it is published.
-        if ((int) $updated['is_draft'] === 0 &&
-            (trim((string) $updated['title']) === '' ||
-             trim((string) $updated['message']) === '')) {
-            api_error(400, 'VALIDATION_ERROR',
-                'Title and message are required when publishing.');
-        }
-
         // Update notification.
         $stmt = $pdo->prepare(
             'UPDATE notifications
              SET title = :title,
+                summary = :summary,
                  message = :message,
                  subject_id = :subject_id,
                  category_id = :category_id,
@@ -330,6 +364,7 @@ if ($resource === 'notifications') {
 
         $stmt->execute([
             'title' => $updated['title'],
+            'summary' => $updated['summary'],
             'message' => $updated['message'],
             'subject_id' => $updated['subject_id'],
             'category_id' => $updated['category_id'],
@@ -357,7 +392,14 @@ if ($resource === 'notifications') {
         }
 
         // Read JSON request body.
-        $input = json_decode(file_get_contents('php://input'), true);
+        $rawBody = file_get_contents('php://input');
+        $decodedBody = json_decode($rawBody);
+
+        if (json_last_error() !== JSON_ERROR_NONE || !is_object($decodedBody)) {
+            api_error(400, 'INVALID_JSON', 'Request body must be a valid JSON object.');
+        }
+
+        $input = json_decode($rawBody, true);
 
         if (!is_array($input)) {
             api_error(400, 'INVALID_JSON',
@@ -371,7 +413,7 @@ if ($resource === 'notifications') {
         }
 
         $allowedFields = [
-            'title', 'message', 'category_id', 'subject_id', 'image', 'is_draft'
+            'title', 'summary', 'message', 'category_id', 'subject_id', 'image', 'is_draft'
         ];
         foreach ($input as $field => $value) {
             if (!in_array($field, $allowedFields, true)) {
@@ -379,44 +421,23 @@ if ($resource === 'notifications') {
             }
         }
 
-        // Validate the full schema for published notifications. Drafts are
-        // checked field-by-field below so their title/message may be empty.
-        if (!$isDraft) {
-            $schemaErrors = validate_notification_schema($input);
+        $schemaErrors = validate_notification_schema($input);
 
-            if (!empty($schemaErrors)) {
-                api_response(400, [
-                    'success' => false,
-                    'error' => [
-                        'code' => 'VALIDATION_ERROR',
-                        'message' => 'Request data does not match the notification schema.',
-                        'details' => $schemaErrors
-                    ]
-                ]);
-            }
+        //Schema check
+        if (!empty($schemaErrors)) {
+            api_response(400, [
+                'success' => false,
+                'error' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'Request data does not match the notification schema.',
+                    'details' => $schemaErrors
+                ]
+            ]);
         }
 
-        // Validate title.
-        if (!is_string($input['title'] ?? null)) {
-            api_error(400, 'INVALID_TITLE', 'Title must be a string.');
-        }
         $title = trim($input['title']);
-
-        if ((!$isDraft && $title === '') || mb_strlen($title) > 255) {
-            api_error(400, 'INVALID_TITLE',
-                'Title is required when publishing and must not exceed 255 characters.');
-        }
-
-        // Validate message.
-        if (!is_string($input['message'] ?? null)) {
-            api_error(400, 'INVALID_MESSAGE', 'Message must be a string.');
-        }
+        $summary = trim($input['summary'] ?? '');
         $message = trim($input['message']);
-
-        if (!$isDraft && $message === '') {
-            api_error(400, 'INVALID_MESSAGE',
-                'Message is required when publishing.');
-        }
 
         // Validate category ID.
         $categoryId = filter_var(
@@ -445,13 +466,7 @@ if ($resource === 'notifications') {
             }
         }
 
-        // Validate optional image.
-        $image = $input['image'] ?? null;
-
-        if ($image !== null && (!is_string($image) || trim($image) === '' || mb_strlen($image) > 255)) {
-            api_error(400, 'INVALID_IMAGE',
-                'Image must be a non-empty string of maximum 255 characters or null.');
-        }
+        $image = isset($input['image']) ? trim($input['image']) : null;
 
         // Check whether category exists.
         $stmt = $pdo->prepare(
@@ -502,10 +517,10 @@ if ($resource === 'notifications') {
         // Insert notification.
         $stmt = $pdo->prepare(
             'INSERT INTO notifications
-                (subject_id, professor_id, title, message,
+                (subject_id, professor_id, title, summary, message,
                  image, category_id, is_draft)
              VALUES
-                (:subject_id, :professor_id, :title, :message,
+                (:subject_id, :professor_id, :title, :summary, :message,
                  :image, :category_id, :is_draft)'
         );
 
@@ -513,6 +528,7 @@ if ($resource === 'notifications') {
             'subject_id' => $subjectId,
             'professor_id' => $userId,
             'title' => $title,
+            'summary' => $summary,
             'message' => $message,
             'image' => $image,
             'category_id' => $categoryId,
@@ -594,52 +610,89 @@ if ($resource === 'notifications') {
             api_error(400, 'INVALID_ID', 'Notification ID must be a positive integer.');
         }
 
-        $sql = '
-            SELECT DISTINCT
-                n.id,
-                n.subject_id,
-                n.professor_id,
-                n.title,
-                n.message,
-                n.created_at,
-                n.image,
-                n.category_id,
-                n.is_draft,
-                c.name AS category_name,
-                s.name AS subject_name,
-                u.Username AS professor_name
-            FROM notifications n
-            JOIN users u ON u.id = n.professor_id
-            LEFT JOIN categories c ON c.id = n.category_id
-            LEFT JOIN subjects s ON s.id = n.subject_id
-            LEFT JOIN user_subjects us
-                ON us.subject_id = n.subject_id
-                AND us.user_id = :user_id
-            WHERE n.id = :notification_id
-            AND (
-                n.is_draft = 0
-                OR n.professor_id = :author_id
-                OR :is_admin = 1
-            )
-            AND (
-                n.subject_id IS NULL
-                OR us.user_id IS NOT NULL
-                OR :is_admin_access = 1
-                OR n.professor_id = :author_id_access
-            )
-            LIMIT 1
-        ';
+        if (!$isLoggedIn) {
+            $sql = "
+                SELECT
+                    n.id,
+                    n.subject_id,
+                    n.professor_id,
+                    n.title,
+                    n.summary,
+                    n.message,
+                    n.created_at,
+                    n.updated_at,
+                    n.image,
+                    n.category_id,
+                    n.is_draft,
+                    c.name AS category_name,
+                    s.name AS subject_name,
+                    u.Username AS professor_name
+                FROM notifications n
+                JOIN users u ON u.id = n.professor_id
+                JOIN categories c ON c.id = n.category_id
+                LEFT JOIN subjects s ON s.id = n.subject_id
+                WHERE n.id = :notification_id
+                AND n.is_draft = 0
+                AND n.subject_id IS NULL
+                AND n.category_id = :public_category_id
+                LIMIT 1
+            ";
 
-        $stmt = $pdo->prepare($sql);
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                'notification_id' => (int) $id,
+                'public_category_id' => 1
+            ]);
+        } else {
+            $sql = '
+                SELECT DISTINCT
+                    n.id,
+                    n.subject_id,
+                    n.professor_id,
+                    n.title,
+                    n.summary,
+                    n.message,
+                    n.created_at,
+                    n.updated_at,
+                    n.image,
+                    n.category_id,
+                    n.is_draft,
+                    c.name AS category_name,
+                    s.name AS subject_name,
+                    u.Username AS professor_name
+                FROM notifications n
+                JOIN users u ON u.id = n.professor_id
+                LEFT JOIN categories c ON c.id = n.category_id
+                LEFT JOIN subjects s ON s.id = n.subject_id
+                LEFT JOIN user_subjects us
+                    ON us.subject_id = n.subject_id
+                    AND us.user_id = :user_id
+                WHERE n.id = :notification_id
+                AND (
+                    n.is_draft = 0
+                    OR n.professor_id = :author_id
+                    OR :is_admin = 1
+                )
+                AND (
+                    n.subject_id IS NULL
+                    OR us.user_id IS NOT NULL
+                    OR :is_admin_access = 1
+                    OR n.professor_id = :author_id_access
+                )
+                LIMIT 1
+            ';
 
-        $stmt->execute([
-            'user_id' => $userId,
-            'notification_id' => (int) $id,
-            'author_id' => $userId,
-            'is_admin' => $role === 'Admin' ? 1 : 0,
-            'is_admin_access' => $role === 'Admin' ? 1 : 0,
-            'author_id_access' => $userId
-        ]);
+            $stmt = $pdo->prepare($sql);
+
+            $stmt->execute([
+                'user_id' => $userId,
+                'notification_id' => (int) $id,
+                'author_id' => $userId,
+                'is_admin' => $role === 'Admin' ? 1 : 0,
+                'is_admin_access' => $role === 'Admin' ? 1 : 0,
+                'author_id_access' => $userId
+            ]);
+        }
 
         $notification = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -702,27 +755,41 @@ if ($resource === 'notifications') {
             'Search must not exceed 100 characters.');
     }
 
-    $where = [
-        '(
-            n.is_draft = 0
-            OR n.professor_id = :author_id
-            OR :is_admin = 1
-        )',
-        '(
-            n.subject_id IS NULL
-            OR us.user_id IS NOT NULL
-            OR :is_admin_access = 1
-            OR n.professor_id = :author_id_access
-        )'
-    ];
+    if (!$isLoggedIn) {
+        // Guests can only see published general announcements.
+        $where = [
+            'n.is_draft = 0',
+            'n.category_id = :public_category_id',
+            'n.subject_id IS NULL'
+        ];
 
-    $params = [
-        'user_id' => $userId,
-        'author_id' => $userId,
-        'is_admin' => $role === 'Admin' ? 1 : 0,
-        'is_admin_access' => $role === 'Admin' ? 1 : 0,
-        'author_id_access' => $userId
-    ];
+        $params = [
+            'user_id' => 0,
+            'public_category_id' => 1
+        ];
+    } else {
+        $where = [
+            '(
+                n.is_draft = 0
+                OR n.professor_id = :author_id
+                OR :is_admin = 1
+            )',
+            '(
+                n.subject_id IS NULL
+                OR us.user_id IS NOT NULL
+                OR :is_admin_access = 1
+                OR n.professor_id = :author_id_access
+            )'
+        ];
+
+        $params = [
+            'user_id' => $userId,
+            'author_id' => $userId,
+            'is_admin' => $role === 'Admin' ? 1 : 0,
+            'is_admin_access' => $role === 'Admin' ? 1 : 0,
+            'author_id_access' => $userId
+        ];
+    }
 
     // Filter by category.
     if ($categoryId !== null) {
@@ -749,6 +816,7 @@ if ($resource === 'notifications') {
     $countSql = "
         SELECT COUNT(DISTINCT n.id)
         FROM notifications n
+        LEFT JOIN categories c ON c.id = n.category_id
         LEFT JOIN user_subjects us
             ON us.subject_id = n.subject_id
             AND us.user_id = :user_id
@@ -770,8 +838,10 @@ if ($resource === 'notifications') {
             n.subject_id,
             n.professor_id,
             n.title,
+            n.summary,
             n.message,
             n.created_at,
+            n.updated_at,
             n.image,
             n.category_id,
             n.is_draft,
@@ -786,7 +856,7 @@ if ($resource === 'notifications') {
             ON us.subject_id = n.subject_id
             AND us.user_id = :user_id
         WHERE $whereSql
-        ORDER BY n.created_at DESC
+        ORDER BY n.updated_at  DESC
         LIMIT $limit OFFSET $offset
     ";
 

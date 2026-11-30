@@ -3,7 +3,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
 $user = require_login();
-if (($user['Role'] ?? '') !== 'Professor') {
+if (($user['Role'] ?? '') !== 'Professor' && ($user['Role'] ?? '') !== 'Admin') {
     http_response_code(403);
     exit('Access denied.');
 }
@@ -16,6 +16,7 @@ if ($userId < 1) {
 $error = '';
 $message = '';
 $title = '';
+$summary = '';
 $categoryId = 0;
 $subjectId = 0;
 $imageColumnExists = (bool) db()->query(
@@ -38,7 +39,8 @@ function create_notification_api_request(array $payload): array
         . '/ClassRoomManager/api/v1/notifications';
 
     $sessionCookie = session_name() . '=' . session_id();
-
+    $csrfToken = csrf_token();
+    
     session_write_close();
 
     try {
@@ -48,6 +50,7 @@ function create_notification_api_request(array $payload): array
                 'header' =>
                     "Content-Type: application/json\r\n" .
                     "Accept: application/json\r\n" .
+                    "X-CSRF-Token: " . $csrfToken . "\r\n" .
                     "Cookie: " . $sessionCookie . "\r\n",
                 'content' => json_encode(
                     $payload,
@@ -87,6 +90,7 @@ function create_notification_api_request(array $payload): array
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postAction = (string) ($_POST['post_action'] ?? 'publish');
     $title = trim((string) ($_POST['title'] ?? ''));
+    $summary = trim((string) ($_POST['summary'] ?? ''));
     $categoryId = (int) ($_POST['category_id'] ?? 0);
     $subjectId = (int) ($_POST['subject_id'] ?? 0);
     $message = sanitize_rich_text(trim((string) ($_POST['message'] ?? '')));
@@ -104,6 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Naslov i tekst objave su obavezni.';
     } elseif (strlen($title) > 255) {
         $error = 'Naslov može imati najviše 255 znakova.';
+    } elseif (mb_strlen($summary) > 500) {
+    $error = 'Kratki opis može imati najviše 500 znakova.';
     } else {
         $categoryQuery = db()->prepare('SELECT name FROM categories WHERE id = :id');
         $categoryQuery->execute(['id' => $categoryId]);
@@ -174,6 +180,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             $apiResult = create_notification_api_request([
                 'title' => $title,
+                'summary' => $summary,
                 'message' => $message,
                 'category_id' => $categoryId,
                 'subject_id' => $subjectId > 0 ? $subjectId : null,
@@ -203,7 +210,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 };
             }
             redirect('notifications.php');
-        } catch (PDOException $exception) {
+        } catch (Throwable $exception) {
+            error_log('Create notification error: ' . $exception->getMessage());
             if ($imagePath !== null && is_file(__DIR__ . '/' . $imagePath)) {
                 unlink(__DIR__ . '/' . $imagePath);
             }
@@ -221,6 +229,7 @@ $formAction = 'create_post.php';
 $formSubmitLabel = 'Objavi';
 $formError = $error;
 $formTitle = $title;
+$formSummary = $summary;
 $formMessage = $message;
 $formCategoryId = $categoryId;
 $formSubjectId = $subjectId;

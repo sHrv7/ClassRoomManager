@@ -17,7 +17,7 @@ if (!$notificationId || $notificationId < 1) {
 }
 
 $findNotification = db()->prepare(
-    'SELECT id, subject_id, professor_id, category_id, title, message, image, is_draft '
+    'SELECT id, subject_id, professor_id, category_id, title, summary, message, image, is_draft '
     . 'FROM notifications WHERE id = :id LIMIT 1'
 );
 $findNotification->execute(['id' => $notificationId]);
@@ -50,6 +50,7 @@ function edit_notification_api_request(int $notificationId, array $payload): arr
         . $notificationId;
 
     $sessionCookie = session_name() . '=' . session_id();
+    $csrfToken = csrf_token();
 
     session_write_close();
 
@@ -60,6 +61,7 @@ function edit_notification_api_request(int $notificationId, array $payload): arr
                 'header' =>
                     "Content-Type: application/json\r\n" .
                     "Accept: application/json\r\n" .
+                    "X-CSRF-Token: " . $csrfToken . "\r\n" .
                     "Cookie: " . $sessionCookie . "\r\n",
                 'content' => json_encode(
                     $payload,
@@ -82,7 +84,7 @@ function edit_notification_api_request(int $notificationId, array $payload): arr
         if (
             !is_array($result)
             || !($result['success'] ?? false)
-            || strpos($statusLine, '200') === false
+            || !preg_match('/\s200\s/', $statusLine)
         ) {
             throw new RuntimeException(
                 $result['error']['message'] ?? 'API update failed.'
@@ -103,6 +105,7 @@ function delete_notification_api_request(int $notificationId): void
         . $notificationId;
 
     $sessionCookie = session_name() . '=' . session_id();
+    $csrfToken = csrf_token();
 
     session_write_close();
 
@@ -112,6 +115,7 @@ function delete_notification_api_request(int $notificationId): void
                 'method' => 'DELETE',
                 'header' =>
                     "Accept: application/json\r\n" .
+                    "X-CSRF-Token: " . $csrfToken . "\r\n" .
                     "Cookie: " . $sessionCookie . "\r\n",
                 'timeout' => 10,
                 'ignore_errors' => true
@@ -139,6 +143,7 @@ function delete_notification_api_request(int $notificationId): void
 
 
 $title = (string) ($_POST['title'] ?? $notification['title']);
+$summary = (string) ($_POST['summary'] ?? $notification['summary'] ?? '');
 $message = (string) ($_POST['message'] ?? $notification['message']);
 $categoryId = (int) ($_POST['category_id'] ?? $notification['category_id']);
 $subjectId = (int) ($_POST['subject_id'] ?? $notification['subject_id'] ?? 0);
@@ -173,6 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'delete') {
     $postAction = (string) ($_POST['post_action'] ?? 'publish');
     $title = trim($title);
+    $summary = trim($summary);
     $categoryId = (int) ($_POST['category_id'] ?? 0);
     $subjectId = (int) ($_POST['subject_id'] ?? 0);
     $message = sanitize_rich_text(trim($message));
@@ -283,6 +289,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'delet
                 'subject_id' => $subjectId > 0 ? $subjectId : null,
                 'category_id' => $categoryId,
                 'title' => $title,
+                'summary' => $summary,
                 'message' => $message,
                 'image' => $imagePath,
                 'is_draft' => $postAction === 'draft',
@@ -342,6 +349,7 @@ $formAction = 'edit_post.php?id=' . (int) $notificationId;
 $formSubmitLabel = (int) $notification['is_draft'] === 1 ? 'Objavi' : 'Spremi promjene';
 $formError = $error;
 $formTitle = $title;
+$formSummary = $summary;
 $formMessage = $message;
 $formCategoryId = $categoryId;
 $formSubjectId = $subjectId;
