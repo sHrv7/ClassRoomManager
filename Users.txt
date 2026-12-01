@@ -1,4 +1,0 @@
-Email                           Pass                Role
-test@gmail.com                  test1234            Student
-test.profesor@gmail.com         test1234            Profesor
-test.admin@gmail.com            test1234            Admin

@@ -102,7 +102,7 @@ Sustav treba bilježiti autora, vrijeme izrade i vrijeme posljednje izmjene.
 
 ✅| Uloga | Predviđene ovlasti |
 ✅| --- | --- |
-| Posjetitelj | Pregled javno objavljenih sadržaja |
+✅| Posjetitelj | Pregled javno objavljenih sadržaja |
 ✅| Registrirani korisnik | Pregled sadržaja i upravljanje vlastitim profilom |
 ✅| Urednik | Izrada i uređivanje vlastitih vijesti |
 ✅| Administrator | Upravljanje svim vijestima, kategorijama, korisnicima i ulogama |
@@ -123,7 +123,7 @@ Skrivanje gumba ili poveznice u sučelju nije dovoljna zaštita. Backend mora pr
 
 ✅Obavezno je:
 
-- izraditi ER dijagram;
+✅- izraditi ER dijagram;
 ✅- definirati primarne i strane ključeve;
 ✅- koristiti prikladne tipove podataka;
 ✅- spriječiti dupliciranje korisničkih računa s istom e-mail adresom;
@@ -158,7 +158,7 @@ Ako jedna radnja mijenja više povezanih zapisa koji moraju ostati usklađeni, p
 ✅API mora:
 
 ✅- koristiti odgovarajuće HTTP metode;
-- slati ispravno zaglavlje `Content-Type`;
+✅- slati ispravno zaglavlje `Content-Type`;
 ✅- provjeravati obavezna polja, tipove i dopuštene vrijednosti;
 ✅- vraćati dosljednu strukturu uspješnih odgovora i pogrešaka;
 ✅- koristiti odgovarajuće HTTP statusne kodove;
@@ -174,7 +174,7 @@ Ako jedna radnja mijenja više povezanih zapisa koji moraju ostati usklađeni, p
 
 ## 9. Povezivanje s vanjskim API-jem
 
-Potrebno je povezati aplikaciju s najmanje jednim vanjskim servisom koji ima smislenu ulogu u odabranoj temi.
+✅Potrebno je povezati aplikaciju s najmanje jednim vanjskim servisom koji ima smislenu ulogu u odabranoj temi.
 
 Primjeri primjene:
 
@@ -192,9 +192,9 @@ Integracija mora obraditi barem sljedeće situacije:
 - servis ne odgovara ili vraća pogrešku;
 - odgovor nema očekivanu strukturu ili potrebna polja.
 
-Treba postaviti vremensko ograničenje zahtjeva i izbjeći nepotrebno ponavljanje poziva. Ako se koriste spremljeni podaci, korisniku treba prikazati vrijeme posljednjeg uspješnog dohvaćanja.
+✅Treba postaviti vremensko ograničenje zahtjeva i izbjeći nepotrebno ponavljanje poziva. Ako se koriste spremljeni podaci, korisniku treba prikazati vrijeme posljednjeg uspješnog dohvaćanja.
 
-API ključevi ne smiju biti objavljeni na GitHubu. Tajni ključevi ne smiju biti dostupni u frontend kodu.
+✅API ključevi ne smiju biti objavljeni na GitHubu. Tajni ključevi ne smiju biti dostupni u frontend kodu.
 
 Prije odabira servisa potrebno je provjeriti dokumentaciju, dostupnost i ograničenja korištenja. Za demonstraciju kvara servisa moguće je koristiti jasno označene testne odgovore.
 
@@ -207,15 +207,15 @@ Prije odabira servisa potrebno je provjeriti dokumentaciju, dostupnost i ograni�
 ✅- lozinke pohranjivati pomoću `password_hash()` i provjeravati pomoću `password_verify()`;
 ✅- koristiti pripremljene SQL upite;
 - provjeravati podatke na poslužitelju, neovisno o frontend validaciji;
-- prilagoditi izlazne podatke kontekstu prikaza radi zaštite od XSS-a;
-- sanitizirati dopušteni HTML iz uređivača obogaćenog teksta;
-- zaštititi zahtjeve za promjenu podataka od CSRF-a kada se autentifikacija temelji na kolačićima;
-- obnoviti identifikator sesije nakon uspješne prijave;
-- sigurno završiti sesiju pri odjavi;
-- provjeravati vrstu i veličinu prenesenih datoteka;
-- onemogućiti izvršavanje prenesenih datoteka;
-- zaštititi administraciju i API od neovlaštenog pristupa;
-- izdvojiti lozinke baze i druge tajne iz javno dostupnih datoteka;
+✅- prilagoditi izlazne podatke kontekstu prikaza radi zaštite od XSS-a;
+✅- sanitizirati dopušteni HTML iz uređivača obogaćenog teksta;
+✅- zaštititi zahtjeve za promjenu podataka od CSRF-a kada se autentifikacija temelji na kolačićima;
+✅- obnoviti identifikator sesije nakon uspješne prijave;
+✅- sigurno završiti sesiju pri odjavi;
+✅- provjeravati vrstu i veličinu prenesenih datoteka;
+✅- onemogućiti izvršavanje prenesenih datoteka;
+✅- zaštititi administraciju i API od neovlaštenog pristupa;
+✅✅- izdvojiti lozinke baze i druge tajne iz javno dostupnih datoteka;
 - koristiti HTTPS na javno dostupnoj instalaciji.
 
 Ako aplikacija obrađuje XML, potrebno je spriječiti učitavanje vanjskih entiteta i drugih nedopuštenih vanjskih resursa.
@@ -286,11 +286,11 @@ Potrebno je predati:
 
 - izvorni kod aplikacije;
 - skriptu ili migracije za izradu baze i testne podatke;
-- ER dijagram;
+✅- ER dijagram;
 - README s uputama za instalaciju i pokretanje;
 - opis korisničkih uloga;
 - dokumentaciju vlastitog API-ja;
-- opis integracije vanjskog servisa;
+✅- opis integracije vanjskog servisa;
 - pregled provedenih testova;
 - seminarski rad i prezentaciju;
 - snimke zaslona ključnih funkcionalnosti;

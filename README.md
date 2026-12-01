@@ -1,7 +1,3 @@
-# Classroom Manager
-
-Početna faza aplikacije za upravljanje učionicama. Trenutno su implementirani registracija, prijava, profil, odjava, promjena lozinke te administratorsko upravljanje korisnicima.
-
 ## Lokalno pokretanje (XAMPP)
 
 1. Pokrenite Apache i MySQL u XAMPP-u.
