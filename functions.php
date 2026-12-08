@@ -298,14 +298,20 @@ function require_login(): array
     return $user;
 }
 
-/** Zahtijeva prijavljenog administratora; ostalim korisnicima vraca 403. */
-function require_admin(): array
+/** Zahtijeva prijavljenog korisnika čija je uloga na popisu dopuštenih uloga. */
+function require_roles(array $roles): array
 {
     $user = require_login();
-    if ($user['Role'] !== 'Admin') {
+    if (!in_array($user['Role'] ?? '', $roles, true)) {
         http_response_code(403);
         exit('Nemate ovlasti za pristup ovoj stranici.');
     }
 
     return $user;
+}
+
+/** Zahtijeva prijavljenog administratora; ostalim korisnicima vraca 403. */
+function require_admin(): array
+{
+    return require_roles(['Admin']);
 }

@@ -2,11 +2,7 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
-$user = require_login();
-if (($user['Role'] ?? '') !== 'Professor' && ($user['Role'] ?? '') !== 'Admin') {
-    http_response_code(403);
-    exit('Access denied.');
-}
+$user = require_roles(['Professor', 'Admin']);
 
 $userId = (int) ($user['id'] ?? $user['ID'] ?? 0);
 if ($userId < 1) {

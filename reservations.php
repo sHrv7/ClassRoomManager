@@ -3,19 +3,10 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
-require_login();
-
-$user = current_user();
+$user = require_roles(['Admin', 'Professor']);
 $userId = $user['id'] ?? $user['ID'];
 
-$role = $user['Role'] ?? '';
-$isAdmin = $role === 'Admin';
-$isProfessor = $role === 'Professor';
-
-if (!$isAdmin && !$isProfessor) {
-    http_response_code(403);
-    exit('Access denied.');
-}
+$isAdmin = $user['Role'] === 'Admin';
 
 $pdo = db();
 $pageTitle = 'My reservations';
@@ -72,7 +63,7 @@ function create_reservation_notification(
 
 // Handle create, update and delete.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!csrf_is_valid($_POST['csrf_token'] ?? '')) {
+    if (!csrf_is_valid()) {
         $error = 'Your session expired. Please try again.';
     } else {
         $action = $_POST['action'] ?? '';

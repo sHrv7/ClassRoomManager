@@ -4,7 +4,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
 // Existing timetable logic
-$user = current_user();
+$user = require_login();
 $pageTitle = 'Raspored';
 
 // Get selected week

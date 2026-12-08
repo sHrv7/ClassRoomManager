@@ -2,8 +2,6 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/functions.php';
 
-require_login();
-
 $pageTitle = 'O aplikaciji';
 
 require __DIR__ . '/header.php';
