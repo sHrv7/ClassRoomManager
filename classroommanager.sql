@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 01, 2026 at 06:13 PM
+-- Generation Time: Dec 09, 2026 at 04:24 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -61,7 +61,8 @@ INSERT INTO `classrooms` (`id`, `room_code`, `capacity`) VALUES
 (1, 'A101', 50),
 (2, 'A102', 35),
 (4, 'C105', 30),
-(5, 'B202', 60);
+(5, 'B202', 60),
+(6, 'D101', 30);
 
 -- --------------------------------------------------------
 
@@ -116,7 +117,14 @@ INSERT INTO `notifications` (`id`, `subject_id`, `professor_id`, `title`, `summa
 (57, 5, 4, 'Predavanje otkazano', NULL, 'Predavanje iz predmeta Linux Basics u učionici A101 na datum 27.11.2026 15:35 je otkazano.', '2026-11-24 18:01:20', NULL, 2, 0, '2026-11-30 16:04:50'),
 (58, 5, 4, 'Nova rezervacija', NULL, 'Kreirana je nova rezervacija za predmet \"Linux Basics\", učionica: A101, početak: 26.11.2026 15:00.\nOčekivani broj studenata: 35.\nNapomene: Kolokvij', '2026-11-24 18:02:13', NULL, 2, 0, '2026-11-30 16:04:50'),
 (59, 5, 4, 'Promjena rezervacije', NULL, 'Došlo je do promjena u rezervaciji:\n- Očekivani broj studenata: 35 → 50', '2026-11-24 18:03:06', NULL, 2, 0, '2026-11-30 16:04:50'),
-(60, 5, 4, 'Predavanje otkazano', NULL, 'Predavanje iz predmeta Linux Basics u učionici A101 na datum 26.11.2026 15:00 je otkazano.', '2026-11-24 18:03:20', NULL, 2, 0, '2026-11-30 16:04:50');
+(60, 5, 4, 'Predavanje otkazano', NULL, 'Predavanje iz predmeta Linux Basics u učionici A101 na datum 26.11.2026 15:00 je otkazano.', '2026-11-24 18:03:20', NULL, 2, 0, '2026-11-30 16:04:50'),
+(73, 5, 4, 'Nova rezervacija', '', '<p>Kreirana je nova rezervacija za predmet \"Linux Basics\", učionica: A101, početak: 03.12.2026 13:00. Očekivani broj studenata: 50. Napomene: Grupe za labose</p>', '2026-12-01 17:25:30', NULL, 2, 0, '2026-12-01 17:26:06'),
+(74, 5, 4, 'Predavanje otkazano', NULL, 'Predavanje iz predmeta Linux Basics u učionici A101 na datum 03.12.2026 13:00 je otkazano.', '2026-12-01 17:27:23', NULL, 2, 0, '2026-12-01 17:27:23'),
+(76, NULL, 5, 'Novi kampus', 'Otvorenje novog kampusa', '<p>Postovani studenti,</p><p><br></p><p>obavjestavamo vas da ce od daljnjeg sva predavanja biti na novom kampusu.</p><p><br></p><p>Srdacan pozdrav</p>', '2026-12-09 15:13:59', 'uploads/announcements/0718f54dc4bbcdcb0c047fb2c989995f.jpg', 1, 0, '2026-12-09 15:14:53'),
+(79, NULL, 5, 'Praznici', 'Obavjest o zimskim praznicima', '<p>Postovani studenti i profesori,</p><p><br></p><p>ovim putem vas obavjestavamo da od 23.12.2026. do 5.1.2027. nece biti predavanja</p><p><br></p><p><strong>ugodni praznici i sretan Bozic</strong></p><p><br></p><p>srdacan pozdrav</p>', '2026-12-09 15:18:11', 'uploads/announcements/22f01899ed2bb8bdc97ce99fd88b8d48.jpg', 1, 0, '2026-12-09 15:18:44'),
+(80, 3, 5, 'Nova rezervacija', NULL, 'Kreirana je nova rezervacija za predmet \"Databases\", učionica: A101, početak: 10.12.2026 16:30.\nOčekivani broj studenata: 45.\nNapomene: Predavanje', '2026-12-09 15:19:54', NULL, 2, 0, '2026-12-09 15:19:54'),
+(81, 2, 5, 'Nova rezervacija', NULL, 'Kreirana je nova rezervacija za predmet \"Programming\", učionica: B202, početak: 11.12.2026 15:00.\nOčekivani broj studenata: 60.\nNapomene: Labosi', '2026-12-09 15:21:46', NULL, 2, 0, '2026-12-09 15:21:46'),
+(82, 1, 5, 'Nova rezervacija', NULL, 'Kreirana je nova rezervacija za predmet \"Mathematics\", učionica: D101, početak: 11.12.2026 13:30.\nOčekivani broj studenata: 30.\nNapomene: Kolokvij', '2026-12-09 15:22:34', NULL, 2, 0, '2026-12-09 15:22:34');
 
 -- --------------------------------------------------------
 
@@ -144,7 +152,10 @@ INSERT INTO `reservations` (`id`, `classroom_id`, `subject_id`, `expected_studen
 (2, 4, 1, 20, 3, '2026-11-27 12:15:00', '2026-11-27 13:30:00', 'Obavezno predavanje'),
 (4, 1, 1, 50, 3, '2026-11-25 11:30:00', '2026-11-25 12:45:00', 'Kolokvij'),
 (8, 1, 4, 40, 3, '2026-11-26 08:30:00', '2026-11-26 09:30:00', 'asd'),
-(10, 1, 3, 45, 3, '2026-11-27 09:50:00', '2026-11-27 10:50:00', 'Novi sat');
+(10, 1, 3, 45, 3, '2026-11-27 09:50:00', '2026-11-27 10:50:00', 'Novi sat'),
+(19, 1, 3, 45, 5, '2026-12-10 16:30:00', '2026-12-10 18:00:00', 'Predavanje'),
+(20, 5, 2, 60, 5, '2026-12-11 15:00:00', '2026-12-11 16:30:00', 'Labosi'),
+(21, 6, 1, 30, 5, '2026-12-11 13:30:00', '2026-12-11 15:00:00', 'Kolokvij');
 
 -- --------------------------------------------------------
 
@@ -211,12 +222,16 @@ CREATE TABLE `user_subjects` (
 
 INSERT INTO `user_subjects` (`user_id`, `subject_id`) VALUES
 (1, 1),
+(1, 3),
 (1, 5),
 (3, 1),
 (3, 2),
 (3, 3),
 (3, 4),
-(4, 5);
+(4, 5),
+(5, 1),
+(5, 2),
+(5, 3);
 
 --
 -- Indexes for dumped tables
@@ -287,19 +302,19 @@ ALTER TABLE `categories`
 -- AUTO_INCREMENT for table `classrooms`
 --
 ALTER TABLE `classrooms`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `notifications`
 --
 ALTER TABLE `notifications`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=73;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=83;
 
 --
 -- AUTO_INCREMENT for table `reservations`
 --
 ALTER TABLE `reservations`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT for table `subjects`

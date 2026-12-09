@@ -15,9 +15,15 @@ Classroom Manager je PHP web aplikacija za upravljanje učionicama, rezervacijam
 - EmailJS REST API
 - XAMPP lokalno okruženje
 
-## 3. Korisničke uloge i ovlasti
+## 3. Korištenje umjetne inteligencije
 
-### 3.1 Registrirani korisnik - student
+Tijekom izrade projekta umjetna inteligencija korištena je za isječke koda, objašnjenje programskih pojmova i istraživanje pojedinih rješenja.
+
+Izvorni kod, sigurnosne provjere i prikladnost implementacije pregledana je i prilagođena vlastitim zahtjevima te je rad aplikacije provjeren u lokalnom razvojnom okruženju. AI se nije koristio kao zamjena za testiranje, razumijevanje aplikacije ili provjeru konačnog rada.
+
+## 4. Korisničke uloge i ovlasti
+
+### 4.1 Registrirani korisnik - student
 
 - Registracija i prijava.
 - Pregled profila i promjena lozinke.
@@ -26,7 +32,7 @@ Classroom Manager je PHP web aplikacija za upravljanje učionicama, rezervacijam
 - Pregled objavljenih obavijesti iz relevantnih predmeta.
 - Upravlja samo svojim profilom i lozinkom.
 
-### 3.2 Profesor
+### 4.2 Profesor
 
 - Upravljanje vlastitim rezervacijama.
 - Izrada, uređivanje i brisanje vlastitih obavijesti.
@@ -34,7 +40,7 @@ Classroom Manager je PHP web aplikacija za upravljanje učionicama, rezervacijam
 - Objavljivanje obavijesti za opće vijesti ili njegove predmetne vijesti.
 - Ne može izmijeniti rezervacije i obavijesti drugih profesora.
 
-### 3.3 Administrator
+### 4.3 Administrator
 
 - Upravljanje svim rezervacijama.
 - Upravljanje korisnicima, ulogama i aktivacijom računa.
@@ -42,7 +48,7 @@ Classroom Manager je PHP web aplikacija za upravljanje učionicama, rezervacijam
 - Dodavanje, uređivanje i brisanje nekorištenih kategorija.
 - Upravljanje svim obavijestima, neovisno o autoru.
 
-## 4. Dokumentacija vlastitog REST API-ja
+## 5. Dokumentacija vlastitog REST API-ja
 
 Osnovna putanja API-ja:
 
@@ -69,7 +75,7 @@ Pogreške imaju strukturu:
 }
 ```
 
-### 4.1 GET kategorije
+### 5.1 GET kategorije
 
 **Putanja:** `GET /categories`
 
@@ -87,7 +93,7 @@ Pogreške imaju strukturu:
 }
 ```
 
-### 4.2 GET lista obavijesti
+### 5.2 GET lista obavijesti
 
 **Putanja:** `GET /notifications?page=1&limit=10&category_id=1&subject_id=3&search=ispit`
 
@@ -121,7 +127,7 @@ Pogreške imaju strukturu:
 }
 ```
 
-### 4.3 GET jedna obavijest
+### 5.3 GET jedna obavijest
 
 **Putanja:** `GET /notifications/{id}`
 
@@ -133,7 +139,7 @@ Pogreške imaju strukturu:
 - `400` - nevaljan ID;
 - `404` - obavijest ne postoji ili nije dostupna korisniku.
 
-### 4.4 POST obavijest
+### 5.4 POST obavijest
 
 **Putanja:** `POST /notifications`
 
@@ -165,7 +171,7 @@ Pogreške imaju strukturu:
 
 **Uspjeh:** HTTP `201`.
 
-### 4.5 PATCH obavijest
+### 5.5 PATCH obavijest
 
 **Putanja:** `PATCH /notifications/{id}`
 
@@ -184,7 +190,7 @@ Pogreške imaju strukturu:
 
 **Pogreške:** `400`, `403`, `404` i `401` prema vrsti zahtjeva.
 
-### 4.6 DELETE obavijest
+### 5.6 DELETE obavijest
 
 **Putanja:** `DELETE /notifications/{id}`
 
@@ -194,7 +200,7 @@ Pogreške imaju strukturu:
 
 **Pogreške:** `400`, `401`, `403` ili `404`.
 
-### 4.7 JSON Schema
+### 5.7 JSON Schema
 
 JSON Schema nalazi se u:
 
@@ -202,19 +208,19 @@ JSON Schema nalazi se u:
 
 Validacija se izvodi u `api/v1/schema_validator.php` i koristi se za POST i PATCH zahtjeve.
 
-## 5. Integracija EmailJS vanjskog API-ja
+## 6. Integracija EmailJS vanjskog API-ja
 
-### 5.1 Namjena
+### 6.1 Namjena
 
 EmailJS se koristi za slanje obavijesti relevantnim aktivnim studentima nakon objave obavijesti ili promjene postojeće objavljene obavijesti. Nacrti i nepromijenjene objave ne pokreću slanje.
 
-### 5.2 Odabir primatelja
+### 6.2 Odabir primatelja
 
 - Opće obavijesti šalju se svim aktivnim korisnicima s ulogom `Student`.
 - Predmetne obavijesti šalju se aktivnim studentima upisanima u predmet obavijesti.
 - Povezivanje obavlja tablica `user_subjects`.
 
-### 5.3 Slanje zahtjeva
+### 6.3 Slanje zahtjeva
 
 EmailJS REST API koristi:
 
@@ -226,7 +232,7 @@ EmailJS REST API koristi:
 
 Autor obavijesti se šalje kao `to_email`, a relevantni studenti kao `bcc_email`.
 
-### 5.4 Template varijable
+### 6.4 Template varijable
 
 Template mora definirati:
 
@@ -247,7 +253,7 @@ Classroom Manager
 
 To Email mora biti postavljen na `{{to_email}}`, a Bcc na `{{bcc_email}}`.
 
-### 5.5 Obrada pogrešaka
+### 6.5 Obrada pogrešaka
 
 Aplikacija obrađuje situacije:
 
@@ -258,7 +264,7 @@ Aplikacija obrađuje situacije:
 
 Obavijest ostaje spremljena u bazi neovisno o uspjehu slanja emaila.
 
-## 6. ER dijagram i baza podataka
+## 7. ER dijagram i baza podataka
 
 ER dijagram nalazi se u datoteci:
 
@@ -276,7 +282,7 @@ Baza sadrži tablice:
 
 Izvoz baze nalazi se u `classroommanager.sql`.
 
-## 7. Screenshots
+## 8. Screenshots
 
 Sljedeće datoteke nalaze se u folderu `Screenshots`:
 
@@ -287,7 +293,7 @@ Sljedeće datoteke nalaze se u folderu `Screenshots`:
 - `kreiranje_rezervacije.PNG` - kreiranje rezervacije;
 - `obavjest.PNG` - prikaz obavijesti.
 
-## 8. Testni scenariji
+## 9. Testni scenariji
 
 | # | Scenarij | Očekivani rezultat | Rezultat |
 |---|---|---|---|
